@@ -1,0 +1,6 @@
+dist/
+*.zip
+*.apk
+*.jks
+*.keystore
+*.log
