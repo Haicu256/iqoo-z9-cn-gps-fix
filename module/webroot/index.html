@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>iQOO Z9 GNSS &amp; GMS Fix v0.2.0-beta</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #111318;
+    --muted: #667085;
+    --hairline: rgba(17,19,24,0.08);
+    --accent: #2563eb;
+    --ok: #16a34a;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --switch-off: #d1d5db;
+    --pill-bg: rgba(37,99,235,0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --card: #181c22;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --hairline: rgba(255,255,255,0.08);
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --switch-off: #374151;
+      --pill-bg: rgba(59,130,246,0.18);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 16px 14px 36px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  .top-bar {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .title-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
+  .beta-pill {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px;
+    padding: 2px 7px; border-radius: 999px;
+    background: var(--pill-bg); color: var(--accent);
+  }
+  .lang-sel {
+    appearance: none; -webkit-appearance: none;
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--hairline); border-radius: 999px;
+    font-size: 12px; font-weight: 600; padding: 6px 11px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .sub { margin: 5px 0 14px; font-size: 12.5px; color: var(--muted); }
+  .sec-hdr {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    padding: 0 12px; margin: 16px 0 7px;
+  }
+  .card { background: var(--card); border-radius: 16px; overflow: hidden; }
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 13px 14px;
+  }
+  .stat-box {
+    background: var(--bg); border-radius: 12px; padding: 9px 11px;
+  }
+  .stat-lbl { font-size: 11px; color: var(--muted); }
+  .stat-val { font-size: 12.8px; font-weight: 600; margin-top: 2px; word-break: break-all; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--danger); }
+  .strip {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid var(--hairline);
+  }
+  .strip-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--danger); }
+  .strip-title { font-size: 13.5px; font-weight: 600; }
+  .strip-meta { font-size: 11.8px; color: var(--muted); margin-top: 2px; }
+  .mini-btn {
+    border: none; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 999px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .feat-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 13px 15px; position: relative;
+  }
+  .feat-row + .feat-row::before {
+    content: ""; position: absolute; left: 15px; right: 15px; top: 0;
+    height: 1px; background: var(--hairline);
+  }
+  .feat-info { flex: 1; min-width: 0; }
+  .feat-name { font-size: 14.5px; font-weight: 600; }
+  .feat-desc { font-size: 12.2px; color: var(--muted); line-height: 1.42; margin-top: 3px; }
+  .sr-tag { color: var(--warn); font-weight: 500; }
+  .switch { position: relative; width: 46px; height: 27px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: var(--switch-off); transition: background 0.2s; cursor: pointer;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 21px; height: 21px; left: 3px; top: 3px;
+    border-radius: 50%; background: #fff; transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(19px); }
+  .act-row {
+    width: 100%; border: none; background: transparent; color: var(--text);
+    font-size: 14.5px; font-weight: 500; padding: 13px 15px; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    cursor: pointer; position: relative;
+  }
+  .act-row + .act-row::before {
+    content: ""; position: absolute; left: 15px; right: 15px; top: 0;
+    height: 1px; background: var(--hairline);
+  }
+  .act-row.primary { color: var(--accent); font-weight: 600; }
+  .act-row.danger { color: var(--danger); }
+  .act-hint { font-size: 12px; color: var(--muted); font-weight: 400; text-align: right; }
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(16px);
+    background: #1c1c1e; color: #f5f5f7; padding: 10px 16px; border-radius: 999px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <div class="title-wrap">
+      <h1 id="pageTitle">GNSS &amp; GMS Fix</h1>
+      <span class="beta-pill">v0.2.0-beta</span>
+    </div>
+    <select class="lang-sel" id="langSel" aria-label="Language">
+      <option value="vi">Tiếng Việt</option>
+      <option value="en">English</option>
+      <option value="ru">Русский</option>
+      <option value="zh">简体中文</option>
+      <option value="zh-TW">繁體中文</option>
+    </select>
+  </div>
+  <div class="sub" id="subLine">iQOO Z9 CN · OriginOS 5 · Hybrid (KernelSU + LSPosed)</div>
+
+  <div class="sec-hdr" id="hdrDiag">Chẩn đoán trực tiếp</div>
+  <div class="card">
+    <div class="strip">
+      <div class="strip-left">
+        <span class="dot warn" id="compDot"></span>
+        <div>
+          <div class="strip-title" id="compTitle">Đang kiểm tra Companion...</div>
+          <div class="strip-meta" id="compMeta">Phạm vi LSPosed: chỉ 1 mục android (System Framework)</div>
+        </div>
+      </div>
+      <button class="mini-btn" id="btnInstallComp" style="display:none">Cài APK</button>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-lbl" id="lblNet">Network Provider</div><div class="stat-val" id="stNet">...</div></div>
+      <div class="stat-box"><div class="stat-lbl" id="lblFused">Fused Provider</div><div class="stat-val" id="stFused">...</div></div>
+      <div class="stat-box"><div class="stat-lbl" id="lblXtra">XTRA CA / Cache</div><div class="stat-val" id="stXtra">...</div></div>
+      <div class="stat-box"><div class="stat-lbl" id="lblSupl">SUPL / cn.google</div><div class="stat-val" id="stSupl">...</div></div>
+    </div>
+  </div>
+
+  <div class="sec-hdr" id="hdrFeat">Tùy chỉnh tối ưu định vị (7 mục)</div>
+  <div class="card" id="featList"></div>
+
+  <div class="sec-hdr" id="hdrAct">Thao tác nhanh</div>
+  <div class="card">
+    <button class="act-row primary" id="btnResetXtra">
+      <span id="actResetXtra">Xóa cache XTRA &amp; tải lại lịch vệ tinh</span>
+      <span class="act-hint" id="hintResetXtra">Khởi động lại xtra-daemon</span>
+    </button>
+    <button class="act-row" id="btnRefresh">
+      <span id="actRefresh">Làm mới chẩn đoán</span>
+      <span class="act-hint" id="hintRefresh">Đọc lại từ hệ thống</span>
+    </button>
+    <button class="act-row danger" id="btnReset">
+      <span id="actReset">Khôi phục mặc định v0.2.0-beta</span>
+      <span class="act-hint" id="hintReset">Áp dụng lại toàn bộ</span>
+    </button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const CTL = "/data/adb/modules/iqoo_z9_cn_gps_fix/gps_ctl.sh";
+  const VER = "v0.2.0-beta";
+  const FEATURE_META = [
+    { key: "gms_nlp_fused", sr: true },
+    { key: "block_vivo_fake_gps", sr: true },
+    { key: "block_gps_power_kill", sr: false },
+    { key: "lock_google_supl", sr: true },
+    { key: "unlock_cn_gms_loc", sr: true },
+    { key: "bg_nav_whitelist", sr: false },
+    { key: "gnss_full_tracking", sr: false }
+  ];
+
+  const I18N = {
+    vi: {
+      pageTitle: "GNSS & GMS Fix",
+      hdrDiag: "Chẩn đoán trực tiếp",
+      hdrFeat: "Tùy chỉnh tối ưu định vị (7 mục)",
+      hdrAct: "Thao tác nhanh",
+      compMeta: "Phạm vi LSPosed: chỉ 1 mục android (System Framework)",
+      compChecking: "Đang kiểm tra Companion...",
+      compMissing: "Chưa cài Companion APK",
+      compNeedLsp: "Đã cài Companion — cần bật trong LSPosed (android) & Soft Reboot",
+      compActive: "Companion LSPosed đang hoạt động trong system_server",
+      btnInstall: "Cài APK",
+      lblNet: "Network Provider",
+      lblFused: "Fused Provider",
+      lblXtra: "XTRA CA / Cache",
+      lblSupl: "SUPL / cn.google",
+      caOk: "CA OK",
+      caBad: "CA lỗi",
+      xtraOk: "đã tải",
+      xtraPending: "chờ bật GPS",
+      xtraStale: "lỗi 2147483647",
+      xtraEmpty: "trống",
+      gmsGlobal: "GMS Global",
+      gmsCn: "khóa CN",
+      wlPrefix: "Danh sách trắng",
+      wlUnit: "app",
+      srTag: " (Cần Soft Reboot)",
+      srShort: " (Soft Reboot)",
+      actResetXtra: "Xóa cache XTRA & tải lại lịch vệ tinh",
+      hintResetXtra: "Khởi động lại xtra-daemon",
+      actRefresh: "Làm mới chẩn đoán",
+      hintRefresh: "Đọc lại từ hệ thống",
+      actReset: "Khôi phục mặc định " + VER,
+      hintReset: "Áp dụng lại toàn bộ",
+      toastOn: "Đã bật: ",
+      toastOff: "Đã tắt: ",
+      toastRefresh: "Đã làm mới trạng thái",
+      toastXtra: "Đã xóa xtra.sqlite và khởi động lại xtra-daemon",
+      toastInstalled: "Đã cài Companion APK — hãy bật trong LSPosed (android)",
+      toastReset: "Đã khôi phục mặc định " + VER,
+      errPrefix: "Lỗi: ",
+      errNoKsu: "Cần mở trong SukiSU / KernelSU / APatch WebUI",
+      features: {
+        gms_nlp_fused: {
+          name: "Chuyển Network, Fused & Geocoder sang Google GMS",
+          desc: "Bật đường dẫn GMS có sẵn trong VivoCurrentUserServiceSupplierImpl để thay Baidu/AMap (com.vivo.multinlp) bằng Google Play Services — khắc phục mù Wi-Fi/Cell ngoài Trung Quốc."
+        },
+        block_vivo_fake_gps: {
+          name: "Chặn Vivo Fake GPS & Fused GPS (CoreLocation / StateMachine)",
+          desc: "Tắt công tắc isFakeLocationSupported / isFusedLocationSupported / mSupportFusedGps và chặn VivoFakeGpsProvider bơm tọa độ giả/trộn Wi-Fi CN vào GPS thật."
+        },
+        block_gps_power_kill: {
+          name: "Chặn VivoGpsPowerMonitor & NlpPowerMonitor cắt GPS",
+          desc: "Ngăn OriginOS tự tắt GPS/NLP khi tắt màn hình hoặc đứng chờ đèn đỏ trong lúc dẫn đường/chạy xe."
+        },
+        lock_google_supl: {
+          name: "Khóa SUPL Google, LPP 5G & A-GLONASS chống ABE ghi đè",
+          desc: "Giữ chặt SUPL_HOST=supl.google.com:7275, SUPL_MODE=3, LPP_PROFILE=15, A_GLONASS_POS_PROTOCOL_SELECT=6 sau khi Vivo ABE & CarrierConfig nạp cấu hình."
+        },
+        unlock_cn_gms_loc: {
+          name: "Gỡ cờ cn.google.services (Mở Google Location Accuracy)",
+          desc: "Loại bỏ giới hạn GMS nội địa trong SystemConfig để Google Play Services mở đầy đủ Google Location Accuracy, Timeline và Fused nền."
+        },
+        bg_nav_whitelist: {
+          name: "Miễn Doze & siết nền 10 phút cho app bản đồ/gọi xe",
+          desc: "Tự thêm các app đã cài (Google Maps, Waze, Grab, Be, Xanh SM, SPX, Uber, Bolt, Yandex Maps/Go, 2GIS, Strava) vào Doze & location_background_throttle_package_whitelist."
+        },
+        gnss_full_tracking: {
+          name: "Tắt GNSS Duty Cycling (Bám vệ tinh liên tục)",
+          desc: "Tùy chọn: bật khi đi đường dài / chạy xe để bám sóng L1 liên tục không ngắt nhịp (đánh đổi nhẹ ~5–10% pin khi đang mở GPS)."
+        }
+      }
+    },
+    en: {
+      pageTitle: "GNSS & GMS Fix",
+      hdrDiag: "Live Diagnostics",
+      hdrFeat: "Location Optimization (7 items)",
+      hdrAct: "Quick Actions",
+      compMeta: "LSPosed scope: only 1 item — android (System Framework)",
+      compChecking: "Checking Companion...",
+      compMissing: "Companion APK not installed",
+      compNeedLsp: "Companion installed — enable in LSPosed (android) & Soft Reboot",
+      compActive: "LSPosed Companion active in system_server",
+      btnInstall: "Install APK",
+      lblNet: "Network Provider",
+      lblFused: "Fused Provider",
+      lblXtra: "XTRA CA / Cache",
+      lblSupl: "SUPL / cn.google",
+      caOk: "CA OK",
+      caBad: "CA Error",
+      xtraOk: "ready",
+      xtraPending: "waiting for GPS",
+      xtraStale: "error 2147483647",
+      xtraEmpty: "empty",
+      gmsGlobal: "GMS Global",
+      gmsCn: "CN-locked",
+      wlPrefix: "Whitelist",
+      wlUnit: "apps",
+      srTag: " (Soft Reboot needed)",
+      srShort: " (Soft Reboot)",
+      actResetXtra: "Clear XTRA cache & reload ephemeris",
+      hintResetXtra: "Restart xtra-daemon",
+      actRefresh: "Refresh diagnostics",
+      hintRefresh: "Re-read system state",
+      actReset: "Restore " + VER + " defaults",
+      hintReset: "Re-apply all defaults",
+      toastOn: "Enabled: ",
+      toastOff: "Disabled: ",
+      toastRefresh: "Diagnostics refreshed",
+      toastXtra: "Cleared xtra.sqlite and restarted xtra-daemon",
+      toastInstalled: "Companion APK installed — enable in LSPosed (android)",
+      toastReset: "Restored " + VER + " defaults",
+      errPrefix: "Error: ",
+      errNoKsu: "Open inside SukiSU / KernelSU / APatch WebUI",
+      features: {
+        gms_nlp_fused: {
+          name: "Route Network, Fused & Geocoder to Google GMS",
+          desc: "Activates VivoCurrentUserServiceSupplierImpl's built-in GMS path to replace Baidu/AMap (com.vivo.multinlp) with Google Play Services — fixes Wi-Fi/Cell positioning outside China."
+        },
+        block_vivo_fake_gps: {
+          name: "Disable Vivo Fake GPS & Fused GPS (CoreLocation / StateMachine)",
+          desc: "Forces isFakeLocationSupported, isFusedLocationSupported & mSupportFusedGps off and blocks VivoFakeGpsProvider from injecting CN Wi-Fi/NLP coordinates into real GNSS fixes."
+        },
+        block_gps_power_kill: {
+          name: "Block VivoGpsPowerMonitor & NlpPowerMonitor kills",
+          desc: "Stops OriginOS from terminating active GPS/NLP sessions when the screen turns off or while briefly stopped during navigation."
+        },
+        lock_google_supl: {
+          name: "Pin Google SUPL, 5G LPP & A-GLONASS against ABE/Carrier",
+          desc: "Locks SUPL_HOST=supl.google.com:7275, SUPL_MODE=3, LPP_PROFILE=15, A_GLONASS_POS_PROTOCOL_SELECT=6 after Vivo ABE & CarrierConfig reload."
+        },
+        unlock_cn_gms_loc: {
+          name: "Strip cn.google.services (Unlock Google Location Accuracy)",
+          desc: "Removes China GMS restriction flags in SystemConfig so Google Play Services enables Google Location Accuracy, Timeline, and full background Fused location."
+        },
+        bg_nav_whitelist: {
+          name: "Exempt map & ride-hailing apps from Doze / 10m throttle",
+          desc: "Automatically adds installed nav/ride apps (Google Maps, Waze, Grab, Be, Xanh SM, SPX, Uber, Bolt, Yandex Maps/Go, 2GIS, Strava) to Doze & background location whitelist."
+        },
+        gnss_full_tracking: {
+          name: "Disable GNSS Duty Cycling (Continuous tracking)",
+          desc: "Optional: enable for driving or long trips to track L1 satellites continuously without sleep cycles (~5–10% extra battery while GPS is active)."
+        }
+      }
+    },
+    ru: {
+      pageTitle: "GNSS & GMS Fix",
+      hdrDiag: "Живая диагностика",
+      hdrFeat: "Оптимизация геолокации (7 пунктов)",
+      hdrAct: "Быстрые действия",
+      compMeta: "Область LSPosed: только 1 пункт — android (System Framework)",
+      compChecking: "Проверка Companion...",
+      compMissing: "Companion APK не установлен",
+      compNeedLsp: "Companion установлен — включите в LSPosed (android) и Soft Reboot",
+      compActive: "LSPosed Companion активен в system_server",
+      btnInstall: "Установить",
+      lblNet: "Network Provider",
+      lblFused: "Fused Provider",
+      lblXtra: "XTRA CA / Кэш",
+      lblSupl: "SUPL / cn.google",
+      caOk: "CA OK",
+      caBad: "Ошибка CA",
+      xtraOk: "загружен",
+      xtraPending: "ожидает GPS",
+      xtraStale: "ошибка 2147483647",
+      xtraEmpty: "пусто",
+      gmsGlobal: "GMS Global",
+      gmsCn: "блок CN",
+      wlPrefix: "Белый список",
+      wlUnit: "прил.",
+      srTag: " (Нужен Soft Reboot)",
+      srShort: " (Soft Reboot)",
+      actResetXtra: "Очистить кэш XTRA и перезагрузить эфемериды",
+      hintResetXtra: "Перезапуск xtra-daemon",
+      actRefresh: "Обновить диагностику",
+      hintRefresh: "Перечитать состояние",
+      actReset: "Сбросить настройки " + VER,
+      hintReset: "Применить по умолчанию",
+      toastOn: "Включено: ",
+      toastOff: "Отключено: ",
+      toastRefresh: "Статус обновлён",
+      toastXtra: "xtra.sqlite очищен, xtra-daemon перезапущен",
+      toastInstalled: "Companion APK установлен — включите в LSPosed (android)",
+      toastReset: "Сброшено к настройкам " + VER,
+      errPrefix: "Ошибка: ",
+      errNoKsu: "Откройте через SukiSU / KernelSU / APatch WebUI",
+      features: {
+        gms_nlp_fused: {
+          name: "Перевести Network, Fused и Geocoder на Google GMS",
+          desc: "Активирует встроенный путь GMS в VivoCurrentUserServiceSupplierImpl вместо Baidu/AMap (com.vivo.multinlp) — чинит определение по Wi-Fi/вышкам вне Китая."
+        },
+        block_vivo_fake_gps: {
+          name: "Отключить Vivo Fake GPS и Fused GPS (CoreLocation / StateMachine)",
+          desc: "Принудительно отключает флаги isFakeLocationSupported, isFusedLocationSupported, mSupportFusedGps и блокирует подмену координат через VivoFakeGpsProvider."
+        },
+        block_gps_power_kill: {
+          name: "Заблокировать отключение GPS через VivoGpsPowerMonitor",
+          desc: "Не даёт OriginOS останавливать GPS/NLP при выключении экрана или коротких остановках во время навигации."
+        },
+        lock_google_supl: {
+          name: "Закрепить Google SUPL, LPP 5G и A-GLONASS от ABE/оператора",
+          desc: "Удерживает SUPL_HOST=supl.google.com:7275, SUPL_MODE=3, LPP_PROFILE=15, A_GLONASS_POS_PROTOCOL_SELECT=6 после загрузки Vivo ABE и CarrierConfig."
+        },
+        unlock_cn_gms_loc: {
+          name: "Убрать флаг cn.google.services (Google Location Accuracy)",
+          desc: "Снимает китайское ограничение GMS в SystemConfig, открывая Google Location Accuracy, Историю местоположений и фоновый Fused."
+        },
+        bg_nav_whitelist: {
+          name: "Исключить навигаторы и такси из Doze и лимита 10 мин",
+          desc: "Автоматически добавляет установленные приложения (Google Maps, Waze, Яндекс Карты/Go, 2GIS, Uber, Bolt, Grab, Be, Xanh SM, Strava) в белый список Doze и фоновой геолокации."
+        },
+        gnss_full_tracking: {
+          name: "Отключить GNSS Duty Cycling (непрерывный приём)",
+          desc: "По желанию: включите для поездок, чтобы L1-приёмник держал спутники без пауз (+5–10% расхода батареи при активном GPS)."
+        }
+      }
+    },
+    zh: {
+      pageTitle: "GNSS & GMS 修复",
+      hdrDiag: "实时诊断",
+      hdrFeat: "定位优化项（7 项）",
+      hdrAct: "快捷操作",
+      compMeta: "LSPosed 作用域：仅勾选 1 项 android（系统框架）",
+      compChecking: "正在检测 Companion...",
+      compMissing: "尚未安装 Companion APK",
+      compNeedLsp: "已安装 Companion — 请在 LSPosed 启用（android）并软重启",
+      compActive: "LSPosed Companion 已在 system_server 中运行",
+      btnInstall: "安装 APK",
+      lblNet: "网络定位服务",
+      lblFused: "融合定位服务",
+      lblXtra: "XTRA 证书 / 缓存",
+      lblSupl: "SUPL / cn.google",
+      caOk: "CA 正常",
+      caBad: "CA 异常",
+      xtraOk: "已下载",
+      xtraPending: "待开启定位",
+      xtraStale: "错误 2147483647",
+      xtraEmpty: "为空",
+      gmsGlobal: "GMS 国际",
+      gmsCn: "国行受限",
+      wlPrefix: "白名单",
+      wlUnit: "个应用",
+      srTag: "（需软重启）",
+      srShort: "（软重启）",
+      actResetXtra: "清除 XTRA 缓存并重载星历",
+      hintResetXtra: "重启 xtra-daemon",
+      actRefresh: "刷新诊断状态",
+      hintRefresh: "重新读取系统状态",
+      actReset: "恢复 " + VER + " 默认设置",
+      hintReset: "重新应用全部默认项",
+      toastOn: "已开启：",
+      toastOff: "已关闭：",
+      toastRefresh: "已刷新状态",
+      toastXtra: "已清除 xtra.sqlite 并重启 xtra-daemon",
+      toastInstalled: "已安装 Companion APK — 请在 LSPosed 中启用（android）",
+      toastReset: "已恢复 " + VER + " 默认设置",
+      errPrefix: "错误：",
+      errNoKsu: "请在 SukiSU / KernelSU / APatch WebUI 中打开",
+      features: {
+        gms_nlp_fused: {
+          name: "将 Network / Fused / Geocoder 切换至 Google GMS",
+          desc: "启用 VivoCurrentUserServiceSupplierImpl 内置 GMS 路径，用 Google Play Services 替代百度/高德（com.vivo.multinlp），解决海外 Wi-Fi/基站定位失效。"
+        },
+        block_vivo_fake_gps: {
+          name: "禁用 Vivo 伪 GPS 与融合混入（CoreLocation / StateMachine）",
+          desc: "关闭 isFakeLocationSupported / isFusedLocationSupported / mSupportFusedGps 开关，并拦截 VivoFakeGpsProvider 向真实 GNSS 注入国行网络坐标。"
+        },
+        block_gps_power_kill: {
+          name: "拦截 VivoGpsPowerMonitor 与 NlpPowerMonitor 断流",
+          desc: "防止 OriginOS 在熄屏或导航短暂停车时强行关闭 GPS / NLP 会话。"
+        },
+        lock_google_supl: {
+          name: "锁定 Google SUPL、5G LPP 与 A-GLONASS 防止 ABE 覆盖",
+          desc: "在 Vivo ABE 与 CarrierConfig 加载后锁定 SUPL_HOST=supl.google.com:7275、SUPL_MODE=3、LPP_PROFILE=15、A_GLONASS_POS_PROTOCOL_SELECT=6。"
+        },
+        unlock_cn_gms_loc: {
+          name: "移除 cn.google.services（解锁 Google 定位精确度）",
+          desc: "在 SystemConfig 中移除国行 GMS 限制标记，解锁 Google Location Accuracy、时间轴及后台融合定位。"
+        },
+        bg_nav_whitelist: {
+          name: "导航与出行应用免 Doze 及 10 分钟后台限频",
+          desc: "自动将已安装的导航/出行应用（Google Maps、Waze、Grab、Be、Xanh SM、Uber、Bolt、Yandex Maps/Go、2GIS、Strava）加入 Doze 与后台定位白名单。"
+        },
+        gnss_full_tracking: {
+          name: "关闭 GNSS 占空比休眠（持续追星）",
+          desc: "可选项：长途导航或骑行/驾车时开启，保持单频 L1 连续跟踪不休眠（开启 GPS 时约增加 5–10% 耗电）。"
+        }
+      }
+    },
+    "zh-TW": {
+      pageTitle: "GNSS & GMS 修復",
+      hdrDiag: "即時診斷",
+      hdrFeat: "定位最佳化項目（7 項）",
+      hdrAct: "快捷操作",
+      compMeta: "LSPosed 作用域：僅勾選 1 項 android（系統架構）",
+      compChecking: "正在檢查 Companion...",
+      compMissing: "尚未安裝 Companion APK",
+      compNeedLsp: "已安裝 Companion — 請在 LSPosed 啟用（android）並軟重啟",
+      compActive: "LSPosed Companion 已於 system_server 中運行",
+      btnInstall: "安裝 APK",
+      lblNet: "網路定位服務",
+      lblFused: "融合定位服務",
+      lblXtra: "XTRA 憑證 / 快取",
+      lblSupl: "SUPL / cn.google",
+      caOk: "CA 正常",
+      caBad: "CA 異常",
+      xtraOk: "已下載",
+      xtraPending: "待開啟定位",
+      xtraStale: "錯誤 2147483647",
+      xtraEmpty: "為空",
+      gmsGlobal: "GMS 國際",
+      gmsCn: "陸版受限",
+      wlPrefix: "白名單",
+      wlUnit: "個應用程式",
+      srTag: "（需軟重啟）",
+      srShort: "（軟重啟）",
+      actResetXtra: "清除 XTRA 快取並重載星曆",
+      hintResetXtra: "重啟 xtra-daemon",
+      actRefresh: "重新整理診斷狀態",
+      hintRefresh: "重新讀取系統狀態",
+      actReset: "還原 " + VER + " 預設設定",
+      hintReset: "重新套用全部預設值",
+      toastOn: "已開啟：",
+      toastOff: "已關閉：",
+      toastRefresh: "已重新整理狀態",
+      toastXtra: "已清除 xtra.sqlite 並重啟 xtra-daemon",
+      toastInstalled: "已安裝 Companion APK — 請在 LSPosed 中啟用（android）",
+      toastReset: "已還原 " + VER + " 預設設定",
+      errPrefix: "錯誤：",
+      errNoKsu: "請在 SukiSU / KernelSU / APatch WebUI 中開啟",
+      features: {
+        gms_nlp_fused: {
+          name: "將 Network / Fused / Geocoder 切換至 Google GMS",
+          desc: "啟用 VivoCurrentUserServiceSupplierImpl 內建 GMS 路徑，以 Google Play Services 取代百度/高德（com.vivo.multinlp），解決海外 Wi-Fi/基地台定位失效。"
+        },
+        block_vivo_fake_gps: {
+          name: "停用 Vivo 偽 GPS 與融合混入（CoreLocation / StateMachine）",
+          desc: "關閉 isFakeLocationSupported / isFusedLocationSupported / mSupportFusedGps 開關，並攔截 VivoFakeGpsProvider 向真實 GNSS 注入陸版網路座標。"
+        },
+        block_gps_power_kill: {
+          name: "攔截 VivoGpsPowerMonitor 與 NlpPowerMonitor 斷線",
+          desc: "防止 OriginOS 在關螢幕或導航短暫停車時強制中斷 GPS / NLP 工作階段。"
+        },
+        lock_google_supl: {
+          name: "鎖定 Google SUPL、5G LPP 與 A-GLONASS 防止 ABE 覆寫",
+          desc: "在 Vivo ABE 與 CarrierConfig 載入後鎖定 SUPL_HOST=supl.google.com:7275、SUPL_MODE=3、LPP_PROFILE=15、A_GLONASS_POS_PROTOCOL_SELECT=6。"
+        },
+        unlock_cn_gms_loc: {
+          name: "移除 cn.google.services（解鎖 Google 定位精確度）",
+          desc: "在 SystemConfig 中移除陸版 GMS 限制標記，解鎖 Google Location Accuracy、時間軸及背景融合定位。"
+        },
+        bg_nav_whitelist: {
+          name: "導航與叫車 App 免 Doze 及 10 分鐘背景限頻",
+          desc: "自動將已安裝的導航/叫車 App（Google Maps、Waze、Grab、Be、Xanh SM、Uber、Bolt、Yandex Maps/Go、2GIS、Strava）加入 Doze 與背景定位白名單。"
+        },
+        gnss_full_tracking: {
+          name: "關閉 GNSS 佔空比休眠（持續追星）",
+          desc: "可選項：長途導航或開車/騎車時開啟，保持單頻 L1 連續追蹤不休眠（開啟 GPS 時約增加 5–10% 耗電）。"
+        }
+      }
+    }
+  };
+
+  function detectLang() {
+    try {
+      const saved = localStorage.getItem("z9gps_lang");
+      if (saved && I18N[saved]) return saved;
+    } catch (_) {}
+    const raw = (navigator.language || "en").toLowerCase();
+    if (raw.startsWith("vi")) return "vi";
+    if (raw.startsWith("ru")) return "ru";
+    if (raw.startsWith("zh")) {
+      return (raw.includes("tw") || raw.includes("hk") || raw.includes("mo") || raw.includes("hant")) ? "zh-TW" : "zh";
+    }
+    return "en";
+  }
+
+  let lang = detectLang();
+  const state = {};
+  let lastKv = null;
+  let busy = false;
+  let cbSeq = 0;
+
+  function tr() { return I18N[lang] || I18N.en; }
+
+  function applyStaticText() {
+    const t = tr();
+    document.documentElement.lang = lang;
+    document.title = "iQOO Z9 " + t.pageTitle + " " + VER;
+    document.getElementById("pageTitle").textContent = t.pageTitle;
+    document.getElementById("hdrDiag").textContent = t.hdrDiag;
+    document.getElementById("hdrFeat").textContent = t.hdrFeat;
+    document.getElementById("hdrAct").textContent = t.hdrAct;
+    document.getElementById("compMeta").textContent = t.compMeta;
+    document.getElementById("btnInstallComp").textContent = t.btnInstall;
+    document.getElementById("lblNet").textContent = t.lblNet;
+    document.getElementById("lblFused").textContent = t.lblFused;
+    document.getElementById("lblXtra").textContent = t.lblXtra;
+    document.getElementById("lblSupl").textContent = t.lblSupl;
+    document.getElementById("actResetXtra").textContent = t.actResetXtra;
+    document.getElementById("hintResetXtra").textContent = t.hintResetXtra;
+    document.getElementById("actRefresh").textContent = t.actRefresh;
+    document.getElementById("hintRefresh").textContent = t.hintRefresh;
+    document.getElementById("actReset").textContent = t.actReset;
+    document.getElementById("hintReset").textContent = t.hintReset;
+    document.getElementById("langSel").value = lang;
+    if (lastKv) {
+      renderStatus(lastKv);
+    } else {
+      document.getElementById("compTitle").textContent = t.compChecking;
+    }
+    renderList();
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  function execRoot(cmd) {
+    return new Promise((resolve, reject) => {
+      if (typeof window.ksu === "undefined" || typeof window.ksu.exec !== "function") {
+        reject(new Error(tr().errNoKsu));
+        return;
+      }
+      const cb = "__z9gps_" + (++cbSeq) + "_" + Date.now();
+      window[cb] = function (errno, stdout, stderr) {
+        delete window[cb];
+        if (errno === 0) resolve(stdout || "");
+        else reject(new Error((stderr || stdout || ("Exit " + errno)).trim()));
+      };
+      try { window.ksu.exec(cmd, "{}", cb); } catch (e) { delete window[cb]; reject(e); }
+    });
+  }
+
+  function setBusy(v) {
+    busy = v;
+    document.querySelectorAll("button, input[type=checkbox], select").forEach((el) => { el.disabled = v; });
+  }
+
+  function renderList() {
+    const t = tr();
+    const wrap = document.getElementById("featList");
+    wrap.innerHTML = "";
+    FEATURE_META.forEach((it) => {
+      const f = t.features[it.key];
+      const row = document.createElement("div");
+      row.className = "feat-row";
+      const info = document.createElement("div");
+      info.className = "feat-info";
+      const name = document.createElement("div");
+      name.className = "feat-name";
+      name.textContent = f.name;
+      const desc = document.createElement("div");
+      desc.className = "feat-desc";
+      desc.textContent = f.desc;
+      if (it.sr) {
+        const sr = document.createElement("span");
+        sr.className = "sr-tag";
+        sr.textContent = t.srTag;
+        desc.appendChild(sr);
+      }
+      info.appendChild(name);
+      info.appendChild(desc);
+
+      const sw = document.createElement("label");
+      sw.className = "switch";
+      const inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.checked = state[it.key] === "1";
+      inp.disabled = busy;
+      inp.addEventListener("change", () => onToggle(it, inp));
+      const sl = document.createElement("span");
+      sl.className = "slider";
+      sw.appendChild(inp);
+      sw.appendChild(sl);
+
+      row.appendChild(info);
+      row.appendChild(sw);
+      wrap.appendChild(row);
+    });
+  }
+
+  async function onToggle(it, inp) {
+    const t = tr();
+    const f = t.features[it.key];
+    const val = inp.checked ? "1" : "0";
+    setBusy(true);
+    try {
+      await execRoot("sh " + CTL + " set " + it.key + " " + val);
+      state[it.key] = val;
+      showToast((val === "1" ? t.toastOn : t.toastOff) + f.name + (it.sr ? t.srShort : ""));
+    } catch (e) {
+      inp.checked = !inp.checked;
+      showToast(t.errPrefix + e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function shortPkg(s) {
+    if (!s) return "?";
+    const p = s.indexOf("/") !== -1 ? s.split("/")[1] : s;
+    const b = p.indexOf("[");
+    return b !== -1 ? p.slice(0, b) : p;
+  }
+
+  function xtraLabel(code) {
+    const t = tr();
+    if (code === "ok") return t.xtraOk;
+    if (code === "pending") return t.xtraPending;
+    if (code === "stale_err") return t.xtraStale;
+    if (code === "empty") return t.xtraEmpty;
+    return code || "?";
+  }
+
+  function renderStatus(kv) {
+    const t = tr();
+    document.getElementById("subLine").textContent =
+      (kv.DEVICE_MODEL || "V2361A") + " · " + (kv.OS_DISPLAY || "OriginOS 5") + " · " + t.wlPrefix + ": " + (kv.WHITELIST_COUNT || "0") + " " + t.wlUnit;
+
+    const dot = document.getElementById("compDot");
+    const title = document.getElementById("compTitle");
+    const btnInst = document.getElementById("btnInstallComp");
+    if (kv.COMPANION_INSTALLED !== "1") {
+      dot.className = "dot bad";
+      title.textContent = t.compMissing;
+      btnInst.style.display = "inline-block";
+    } else if (kv.COMPANION_LSP_ACTIVE !== "1") {
+      dot.className = "dot warn";
+      title.textContent = t.compNeedLsp;
+      btnInst.style.display = "none";
+    } else {
+      dot.className = "dot";
+      const h = parseInt(kv.COMPANION_HOOKS || "0", 10);
+      title.textContent = h > 0 ? (t.compActive + " (" + h + " hooks)") : t.compActive;
+      btnInst.style.display = "none";
+    }
+
+    const net = shortPkg(kv.NET_PROVIDER);
+    const fused = shortPkg(kv.FUSED_PROVIDER);
+    const netEl = document.getElementById("stNet");
+    netEl.textContent = net;
+    netEl.className = "stat-val " + (net.startsWith("com.google.android.gms") ? "ok" : "warn");
+
+    const fusedEl = document.getElementById("stFused");
+    fusedEl.textContent = fused;
+    fusedEl.className = "stat-val " + (fused.startsWith("com.google.android.gms") ? "ok" : "warn");
+
+    const xtraEl = document.getElementById("stXtra");
+    xtraEl.textContent = (kv.XTRA_CA_OK === "1" ? t.caOk : t.caBad) + " · " + xtraLabel(kv.XTRA_STATUS);
+    xtraEl.className = "stat-val " + (kv.XTRA_CA_OK === "1" && kv.XTRA_STATUS === "ok" ? "ok" : "warn");
+
+    const suplEl = document.getElementById("stSupl");
+    suplEl.textContent = (kv.SUPL_HOST || "?") + " · " + (kv.CN_GMS_FLAG === "0" ? t.gmsGlobal : t.gmsCn);
+    suplEl.className = "stat-val " + (kv.SUPL_HOST === "supl.google.com" && kv.CN_GMS_FLAG === "0" ? "ok" : "warn");
+  }
+
+  async function refresh(silent) {
+    setBusy(true);
+    try {
+      const out = await execRoot("sh " + CTL + " status");
+      const kv = {};
+      out.split(/\r?\n/).forEach((line) => {
+        const i = line.indexOf("=");
+        if (i > 0) kv[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+      });
+      lastKv = kv;
+      FEATURE_META.forEach((it) => { state[it.key] = kv["FEAT_" + it.key] || "0"; });
+      renderStatus(kv);
+      renderList();
+      if (!silent) showToast(tr().toastRefresh);
+    } catch (e) {
+      renderList();
+      showToast(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  document.getElementById("langSel").addEventListener("change", (ev) => {
+    const next = ev.target.value;
+    if (I18N[next]) {
+      lang = next;
+      try { localStorage.setItem("z9gps_lang", lang); } catch (_) {}
+      applyStaticText();
+    }
+  });
+  document.getElementById("btnResetXtra").addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      await execRoot("sh " + CTL + " reset_xtra");
+      await refresh(true);
+      showToast(tr().toastXtra);
+    } catch (e) { showToast(tr().errPrefix + e.message); setBusy(false); }
+  });
+  document.getElementById("btnInstallComp").addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      await execRoot("sh " + CTL + " install_companion");
+      await refresh(true);
+      showToast(tr().toastInstalled);
+    } catch (e) { showToast(tr().errPrefix + e.message); setBusy(false); }
+  });
+  document.getElementById("btnRefresh").addEventListener("click", () => refresh(false));
+  document.getElementById("btnReset").addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      await execRoot("sh " + CTL + " reset");
+      await refresh(true);
+      showToast(tr().toastReset);
+    } catch (e) { showToast(tr().errPrefix + e.message); setBusy(false); }
+  });
+
+  applyStaticText();
+  refresh(true);
+})();
+</script>
+</body>
+</html>

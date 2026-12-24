@@ -4,3 +4,6 @@ dist/
 *.jks
 *.keystore
 *.log
+
+lsp_src/local_release.jks
+*.idsig

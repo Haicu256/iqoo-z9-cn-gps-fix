@@ -1,52 +1,42 @@
-# Tối ưu định vị GNSS & GMS — iQOO Z9 CN (`V2361A`) · `v0.0.1-alpha`
+# Tối ưu định vị GNSS & GMS — iQOO Z9 CN (`V2361A`) · `v0.2.0-beta`
 
-> [!WARNING]
-> **BẢN TEST (ALPHA) — chưa được kiểm chứng ngoài trời.** Module mới chỉ được kiểm tra "chạy có lỗi không" (không crash, không `avc: denied`, không lỗi log) trên 1 máy `V2361A`. **Chưa có số liệu so sánh độ chính xác định vị trước/sau.** Dùng thử tự chịu trách nhiệm; gỡ module là khôi phục lại như cũ.
+Module **Hybrid (KernelSU / SukiSU / APatch + Companion LSPosed APK, chỉ 1 phạm vi `android`)** dành cho **vivo iQOO Z9 China (`V2361A` · Snapdragon 7 Gen 3 · OriginOS 5 / Android 15)** sử dụng ngoài lãnh thổ Trung Quốc (Việt Nam / Quốc tế).
 
-Module KernelSU / SukiSU (Magic Mount) cho **vivo iQOO Z9 China (`V2361A` · Snapdragon 7 Gen 3 `SM7550` · OriginOS 5 / Android 15)**. Không khóa model khi flash, không chạy daemon nền, không sửa phân vùng hệ thống.
+> **Trạng thái BETA:** Đã kiểm chứng tĩnh, bytecode framework và chạy thử mock/live script trên `V2361A`; vẫn cần đo thực tế ngoài trời (cold-start TTFF, bám làn, chạy nền dài) trước khi chốt `v1.0.0`.
+
+Không chạy daemon nền, không khóa model khi flash, không mount `/system/product`, hoàn tác 100% khi gỡ.
 
 ---
 
-## Module làm gì
+## Giải quyết tận gốc 5 điểm nghẽn phần mềm trên OriginOS 5 CN
 
-| # | Hạng mục | Cách làm | Trạng thái |
-|---|----------|----------|-----------|
-| 1 | **Tắt GNSS Duty Cycling** | `settings put global enable_gnss_raw_meas_full_tracking 1` lúc khởi động (cộng `assisted_gps_enabled`, `wifi_scan_always_enabled`, `ble_scan_always_enabled` = 1) | Đã xác nhận giá trị được đặt; **hiệu quả thực tế chưa đo** |
-| 2 | **A-GPS SUPL Google** | Mount `/vendor/etc/gps.conf` giống bản gốc `V2361A`, chỉ bật 2 dòng `SUPL_HOST=supl.google.com` và `SUPL_PORT=7275` (diff đúng 4 dòng so với bản gốc) | Đã xác nhận mount; **hiệu quả thực tế chưa đo** |
-| 3 | **Fabricated RRO** (`cmd overlay fabricate`, 6 overlay `com.android.shell:Z9GmsLoc*`) | Thử đặt Network / Fused / Geocoder → `com.google.android.gms` | Overlay bật `6/6`, `Geocoder` đổi được. **`Network` và `Fused` provider KHÔNG đổi được trên OriginOS 5** (vẫn là `com.vivo.multinlp` / `com.android.location.fused`) — xem mục Hạn chế |
-| 4 | **Miễn ngủ Doze** | Thêm Google Maps, Grab, Be vào whitelist pin nếu đã cài | Hoạt động |
+| # | Nguyên nhân gốc trên OriginOS 5 CN | Cách xử lý trong `v0.2.0-beta` |
+|---|---|---|
+| 1 | `VivoCurrentUserServiceSupplierImpl` ép `Network`, `Fused` và `Geocoder` về `com.vivo.multinlp` (Baidu + AMap) & AOSP stub (CSDL Wi-Fi/Cell ngoài Trung Quốc rất kém) | Companion hook `checkShouldBindGms` & `updateNlpIntent` kích hoạt đường dẫn GMS có sẵn của Vivo → chuyển sạch **cả 3 provider sang `com.google.android.gms`** |
+| 2 | `VivoCoreLocationManager`, `VivoGpsStateMachine` & `VivoFakeGpsProvider` tự bơm/trộn tọa độ Baidu/AMap giả làm GPS khi sóng yếu (gây nhảy chấm xanh / trôi vị trí) | Tắt thẳng công tắc gốc `isFakeLocationSupported`, `isFusedLocationSupported`, `mSupportFusedGps` và chặn `VivoFakeGpsProvider` (`reportFakeGpsLocation`, `onStartNavigating`, `registerNlpListner`) |
+| 3 | `VivoGpsPowerMonitor` & `VivoNlpPowerMonitor` tự cắt GPS/NLP khi tắt màn hình hoặc tạm đứng yên | Chặn `entryPowerSaveMode`, `resistStartGps=false`, `startNlpPowerMonitor` |
+| 4 | `/vendor/etc/gps.conf` gốc đặt sai `XTRA_CA_PATH=/usr/lib/ssl-1.1/certs` (không tồn tại trên Android), `XTRA_INTERVAL=259200` (3 ngày), `A_GLONASS=0`, `LPP_PROFILE=2` + Vivo ABE / CarrierConfig ghi đè | Vá đúng 7 dòng trên nền `gps.conf` gốc (giữ nguyên 100% `RF_LOSS_*`, `NFW_CLIENT_*`, `SUPL_VER=0x20004`), tự dọn `xtra.sqlite` lỗi `2147483647`, và khóa `SUPL_HOST=supl.google.com:7275` / `SUPL_MODE=3` / `LPP_PROFILE=15` / `A_GLONASS_POS_PROTOCOL_SELECT=6` trong `VivoGnssConfiguration` & `GnssConfiguration` |
+| 5 | Cờ `cn.google.services` khóa Google Location Accuracy / Timeline + siết nền 10 phút (`location_background_throttle`) cho app bản đồ/chạy xe | Gỡ `cn.google.services` trong `SystemConfig` + tự thêm Google Maps, Waze, Grab, Grab Driver, Be, Xanh SM, SPX, Strava vào Doze & `location_background_throttle_package_whitelist` |
 
-Phần cứng: máy chỉ có ăng-ten **đơn tần** (GPS `L1`, BeiDou `B1C/B1I`, GLONASS `G1`, Galileo `E1`, QZSS `L1`), không có `L5` — module **không thể** khắc phục giới hạn này.
+*Giới hạn phần cứng:* iQOO Z9 CN dùng ăng-ten **đơn tần L1** (`GPS L1`, `BDS B1C/B1I`, `GLO G1`, `GAL E1`, `QZSS L1`), không có băng tần kép `L5`. Modem `V2361A` đã có sẵn MBN chính hãng cho 4 nhà mạng VN (`Viettel`, `Mobifone`, `Vinaphone`, `Vietnamobile`) nên module **không can thiệp EFS/MCFG**.
 
-## Hạn chế đã biết (đọc trước khi cài)
+---
 
-- **Chưa chứng minh cải thiện độ chính xác.** Các mục 1, 2 là cấu hình chuẩn Android/Qualcomm; cần test thực tế ngoài trời.
-- **Network Provider hệ thống vẫn là `com.vivo.multinlp`.** OriginOS 5 không nhận RRO cho `config_networkLocationProviderPackageName`. Muốn đổi phải hook `system_server` bằng LSPosed (rủi ro cao hơn, **module này không làm**). Google Maps, Grab... vốn gọi thẳng Google Play Services nên ít bị ảnh hưởng.
-- SUPL trong `gps.conf` có thể bị `CarrierConfig` của nhà mạng ghi đè.
-- Không nên bấm **Soft Reboot** liên tục ngay sau khi cài; chờ máy lên hẳn (~30 giây).
+## WebUI 5 ngôn ngữ
+
+WebUI chẩn đoán trực tiếp tự nhận ngôn ngữ hệ thống và cho phép đổi nhanh giữa 5 ngôn ngữ:
+- **Tiếng Việt (`vi`)** · **English (`en`)** · **Русский (`ru`)** · **简体中文 (`zh`)** · **繁體中文 (`zh-TW`)**
 
 ## Cài đặt
 
-1. Tải `iQOO_Z9_CN_GNSS_GMS_Fix_v0.0.1-alpha.zip` ở mục **[Releases](../../releases)** (đánh dấu *Pre-release*).
-2. SukiSU / KernelSU → **Mô-đun** → **Cài đặt** → chọn ZIP.
-3. **Soft Reboot** (hoặc khởi động lại), chờ ~30 giây.
-4. Bấm nút **Action** của module để xem trạng thái (số RRO đang bật, Network/Fused provider, Full Tracking, SUPL).
+1. Cài file `iQOO_Z9_CN_GNSS_GMS_Fix_v0.2.0-beta.zip` trong **SukiSU / KernelSU / APatch** (tự cài kèm `Z9GpsFixCompanion.apk`).
+2. Mở **LSPosed** → bật **`iQOO Z9 GNSS & GMS Companion`** → giữ nguyên **1 phạm vi đề xuất duy nhất (`System Framework / android`)**.
+3. **Soft Reboot** (Temp Root) hoặc khởi động lại máy.
+4. Mở **WebUI** (hoặc bấm **Action**) để xem chẩn đoán trực tiếp (`Network/Fused = com.google.android.gms`, `XTRA CA OK`, `SUPL = supl.google.com`, `GMS Global`).
 
-Nhật ký: `/data/adb/iqoo_z9_cn_gps_fix.log`.
-
-## Gỡ cài đặt
-
-Gỡ module trong trình quản lý rồi khởi động lại. `uninstall.sh` tự tắt 6 Fabricated RRO, đặt lại `enable_gnss_raw_meas_full_tracking=0` và xóa nhật ký.
-
-## Cập nhật tự động
-
-`module.prop` có `updateJson`, trỏ tới [`update.json`](update.json) trên nhánh `main`. Khi `versionCode` trong `update.json` cao hơn bản đang cài, SukiSU / KernelSU hiện nút **Cập nhật**.
-
-## Kiểm thử & tự đóng gói
+## Tự build & Kiểm thử
 
 ```bash
+bash lsp_src/build_apk.sh
 bash tests/run_tests.sh
-bash build.sh
 ```
-
-`tests/fixtures/stock_gps.conf` là `/vendor/etc/gps.conf` gốc của `V2361A`, dùng để chứng minh bản mount chỉ khác đúng 2 dòng SUPL.

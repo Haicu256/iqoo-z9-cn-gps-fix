@@ -1,7 +1,7 @@
 id=iqoo_z9_cn_gps_fix
-name=Tối ưu định vị GNSS & GMS (iQOO Z9 CN) [ALPHA]
-version=v0.0.1-alpha
-versionCode=1
-author=V2361A VN Edition
+name=Tối ưu định vị GNSS & GMS (iQOO Z9 CN) [BETA]
+version=v0.2.0-beta
+versionCode=20
+author=Haicu256
 updateJson=https://raw.githubusercontent.com/Haicu256/iqoo-z9-cn-gps-fix/main/update.json
-description=[ALPHA - BẢN TEST, CHƯA KIỂM CHỨNG NGOÀI TRỜI] Tối ưu định vị cho iQOO Z9 CN (V2361A / OriginOS 5): tắt GNSS Duty Cycling (bám vệ tinh liên tục), thêm SUPL Google (supl.google.com:7275) vào gps.conf, Fabricated RRO thử chuyển Network/Fused/Geocoder sang Google Play Services, miễn ngủ Doze cho Google Maps/Grab/Be.
+description=[BETA] Tối ưu định vị GNSS & GMS Hybrid (KernelSU + Companion LSPosed APK, chỉ 1 phạm vi android) cho iQOO Z9 CN / OriginOS 5 dùng ngoài Trung Quốc: chuyển thật sự Network/Fused/Geocoder sang Google Play Services, tắt Vivo Fake/Fused GPS (CoreLocation/StateMachine) & VivoGpsPowerMonitor, sửa XTRA_CA_PATH & XTRA 24h, khóa SUPL Google + LPP 5G + A-GLONASS, gỡ cn.google.services, miễn siết nền app bản đồ/gọi xe. WebUI 5 ngôn ngữ (VI/EN/RU/ZH/ZH-TW).
